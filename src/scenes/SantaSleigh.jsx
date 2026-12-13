@@ -134,17 +134,19 @@ function FallingPhotos() {
     const loadManifest = async () => {
       let names = []
       try {
-        const response = await fetch('/photos.json')
+        const response = await fetch(`${import.meta.env.BASE_URL}photos.json`)
         if (response.ok) names = await response.json()
       } catch {
         names = []
       }
       if (!Array.isArray(names) || names.length === 0) {
-        names = ['/photo-placeholder.svg']
+        names = [`${import.meta.env.BASE_URL}photo-placeholder.svg`]
       }
       const loaded = await Promise.all(names.map((name) => new Promise((resolve) => {
         textureLoader.load(
-          name.startsWith('/') ? name : `/photos/${name}`,
+          name.startsWith('/')
+            ? `${import.meta.env.BASE_URL}${name.slice(1)}`
+            : `${import.meta.env.BASE_URL}photos/${name}`,
           (texture) => {
             texture.colorSpace = THREE.SRGBColorSpace
             resolve(texture)

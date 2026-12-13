@@ -15,7 +15,7 @@ export default function AudioController({ muted, volume }) {
   useEffect(() => {
     const createAudio = () => {
       if (!audioRef.current) {
-        const audio = new Audio('/last-christmas.mp3')
+        const audio = new Audio(`${import.meta.env.BASE_URL}last-christmas.mp3`)
         audio.loop = true
         audio.preload = 'auto'
         audio.volume = mutedRef.current ? 0 : volumeRef.current * 0.7
