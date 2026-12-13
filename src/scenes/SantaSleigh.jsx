@@ -122,9 +122,41 @@ export function FallingPhotos({ sleighRef }) {
     const count = textures.length
     if (count === 0) return { positions: [], scale: 0.9 }
 
+    if (count > 8) {
+      const tiers = [
+        { y: 8.45, capacity: 2 },
+        { y: 7.55, capacity: 3 },
+        { y: 6.65, capacity: 4 },
+        { y: 5.75, capacity: 5 },
+        { y: 4.85, capacity: 6 },
+        { y: 3.95, capacity: 6 },
+        { y: 3.05, capacity: 5 },
+      ]
+      const scale = 0.52
+      const positions = []
+      let remaining = count
+
+      tiers.forEach(({ y, capacity }) => {
+        const rowCount = Math.min(remaining, capacity)
+        const treeRadius = Math.max(0.35, 3.3 - y * 0.27)
+        const maxX = treeRadius - (1.18 * scale) / 2 - 0.05
+        const spacing = rowCount > 1 ? (maxX * 2) / (rowCount - 1) : 0
+
+        for (let column = 0; column < rowCount; column += 1) {
+          const x = (column - (rowCount - 1) / 2) * spacing
+          const z = Math.sqrt(Math.max(0.12, treeRadius ** 2 - x ** 2)) + 0.28
+          positions.push(new THREE.Vector3(x, y, z))
+        }
+
+        remaining -= rowCount
+      })
+
+      return { positions, scale }
+    }
+
     const columns = Math.min(3, count)
     const rows = Math.ceil(count / columns)
-    const scale = count > 8 ? 0.55 : count > 4 ? 0.7 : 0.9
+    const scale = count > 4 ? 0.7 : 0.9
     const columnSpacing = count > 4 ? 1.02 : 1.2
 
     const positions = Array.from({ length: count }, (_, index) => {
@@ -184,7 +216,8 @@ export function FallingPhotos({ sleighRef }) {
 
     cards.current.forEach((card, i) => {
       if (!card) return
-      const elapsed = state.clock.elapsedTime - sceneStart.current - 0.8 - i * 2.2
+      const launchInterval = textures.length > 8 ? 0.55 : 2.2
+      const elapsed = state.clock.elapsedTime - sceneStart.current - 0.8 - i * launchInterval
       if (elapsed < 0 || !photoLayout.positions[i]) {
         card.visible = false
         return
