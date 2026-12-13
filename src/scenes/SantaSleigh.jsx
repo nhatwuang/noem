@@ -112,21 +112,34 @@ function Reins() {
   )
 }
 
-function FallingPhotos() {
+export function FallingPhotos({ sleighRef }) {
   const cards = useRef([])
   const texturesRef = useRef([])
+  const photoFlights = useRef([])
+  const sceneStart = useRef(null)
   const [textures, setTextures] = useState([])
-  const wallPositions = useMemo(() => [
-    [-5.2, 6.2, -23],
-    [-2.6, 6.2, -23],
-    [0, 6.2, -23],
-    [2.6, 6.2, -23],
-    [5.2, 6.2, -23],
-    [-3.9, 3.7, -23],
-    [-1.3, 3.7, -23],
-    [1.3, 3.7, -23],
-    [3.9, 3.7, -23],
-  ], [])
+  const photoLayout = useMemo(() => {
+    const count = textures.length
+    if (count === 0) return { positions: [], scale: 0.9 }
+
+    const columns = Math.min(3, count)
+    const rows = Math.ceil(count / columns)
+    const scale = count > 8 ? 0.55 : count > 4 ? 0.7 : 0.9
+    const columnSpacing = count > 4 ? 1.02 : 1.2
+
+    const positions = Array.from({ length: count }, (_, index) => {
+      const row = Math.floor(index / columns)
+      const columnsInRow = Math.min(columns, count - row * columns)
+      const column = index % columns
+      const x = (column - (columnsInRow - 1) / 2) * columnSpacing
+      const y = 7.75 + ((rows - 1) / 2 - row) * 0.95
+      const treeRadius = Math.max(0.35, 3.3 - y * 0.27)
+      const z = Math.sqrt(Math.max(0.12, treeRadius ** 2 - x ** 2)) + 0.28
+      return new THREE.Vector3(x, y, z)
+    })
+
+    return { positions, scale }
+  }, [textures.length])
 
   useEffect(() => {
     let cancelled = false
@@ -167,46 +180,69 @@ function FallingPhotos() {
   }, [])
 
   useFrame((state) => {
+    if (sceneStart.current === null) sceneStart.current = state.clock.elapsedTime
+
     cards.current.forEach((card, i) => {
       if (!card) return
-      const cycle = ((state.clock.elapsedTime * 0.1 + i * 0.13) % 1)
-      const target = wallPositions[i % wallPositions.length]
-      if (cycle < 0.48) {
-        const fall = cycle / 0.48
-        card.position.x = -1.4 + i * 0.42 + Math.sin(state.clock.elapsedTime * 1.3 + i) * 0.12
-        card.position.y = 1.45 - fall * 7.8
-        card.position.z = (i % 2 ? 0.55 : -0.55) + Math.sin(state.clock.elapsedTime + i) * 0.08
-        card.rotation.x = 0.08 + fall * Math.PI * 0.45
-        card.rotation.y = i % 2 ? -0.18 : 0.18
-        card.rotation.z = Math.sin(state.clock.elapsedTime * 2 + i) * 0.18
-      } else {
-        const fly = (cycle - 0.48) / 0.52
-        const startX = -1.4 + i * 0.42
-        const startY = -6.35
-        const startZ = i % 2 ? 0.55 : -0.55
-        const eased = fly * fly * (3 - 2 * fly)
-        card.position.x = startX + (target[0] - startX) * eased
-        card.position.y = startY + (target[1] - startY) * eased + Math.sin(fly * Math.PI) * 2.4
-        card.position.z = startZ + (target[2] - startZ) * eased
-        card.rotation.x = 0.08 * (1 - eased)
-        card.rotation.y = 0
-        card.rotation.z = Math.sin(fly * Math.PI) * (i % 2 ? -0.16 : 0.16)
+      const elapsed = state.clock.elapsedTime - sceneStart.current - 0.8 - i * 2.2
+      if (elapsed < 0 || !photoLayout.positions[i]) {
+        card.visible = false
+        return
       }
+
+      if (!photoFlights.current[i] && sleighRef.current) {
+        sleighRef.current.updateWorldMatrix(true, false)
+        const start = sleighRef.current.localToWorld(
+          new THREE.Vector3(-1.4 + i * 0.42, 1.45, i % 2 ? 0.55 : -0.55),
+        )
+        const drop = new THREE.Vector3(start.x, 0.8, start.z)
+        const target = photoLayout.positions[i]
+        photoFlights.current[i] = {
+          start,
+          drop,
+          duration: Math.min(5, Math.max(2.8, drop.distanceTo(target) * 0.075)),
+        }
+      }
+
+      const flight = photoFlights.current[i]
+      if (!flight) {
+        card.visible = false
+        return
+      }
+
       card.visible = true
+      const fallDuration = 1.3
+      const target = photoLayout.positions[i]
+      if (elapsed < fallDuration) {
+        const progress = elapsed / fallDuration
+        const eased = progress * progress * (3 - 2 * progress)
+        card.position.lerpVectors(flight.start, flight.drop, eased)
+        card.position.x += Math.sin(progress * Math.PI) * 0.65
+        card.rotation.set(progress * 0.8, Math.sin(progress * Math.PI) * 0.3, Math.sin(elapsed * 2 + i) * 0.12)
+      } else if (elapsed < fallDuration + flight.duration) {
+        const progress = (elapsed - fallDuration) / flight.duration
+        const eased = progress * progress * (3 - 2 * progress)
+        card.position.lerpVectors(flight.drop, target, eased)
+        card.position.y += Math.sin(progress * Math.PI) * Math.min(4, flight.drop.distanceTo(target) * 0.08)
+        card.rotation.set((1 - eased) * 0.4, Math.sin(progress * Math.PI) * 0.1, Math.sin(progress * Math.PI) * 0.12)
+      } else {
+        card.position.copy(target)
+        card.rotation.set(0, 0, 0)
+      }
     })
   })
 
   return (
     <group>
-      {textures.length === 0 ? null : [0, 1, 2, 3, 4, 5].map((i) => (
-        <group ref={(node) => { cards.current[i] = node }} key={i} scale={0.58}>
+      {textures.map((texture, i) => (
+        <group ref={(node) => { cards.current[i] = node }} key={i} scale={photoLayout.scale} visible={false}>
           <mesh castShadow>
-            <boxGeometry args={[1.08, 0.78, 0.055]} />
+            <boxGeometry args={[1.18, 0.88, 0.055]} />
             <meshStandardMaterial color="#f7edda" roughness={0.38} />
           </mesh>
           <mesh position={[0, 0, 0.034]}>
-            <planeGeometry args={[0.88, 0.58]} />
-            <meshBasicMaterial map={textures[i % textures.length]} toneMapped={false} />
+            <planeGeometry args={[1, 0.7]} />
+            <meshBasicMaterial map={texture} toneMapped={false} />
           </mesh>
         </group>
       ))}
@@ -214,8 +250,9 @@ function FallingPhotos() {
   )
 }
 
-export default function SantaSleigh() {
-  const group = useRef()
+export default function SantaSleigh({ groupRef }) {
+  const internalGroup = useRef()
+  const group = groupRef || internalGroup
 
   useFrame((state) => {
     if (!group.current) return
@@ -236,7 +273,6 @@ export default function SantaSleigh() {
       <Reindeer position={[3.55, 0, 0.78]} phase={1.2} />
       <Reindeer position={[3.55, 0, -0.78]} phase={2.4} />
       <Reins />
-      <FallingPhotos />
       <group position={[0, 0, 0]}>
         <mesh position={[0, 0.7, 0]} rotation={[0, 0, -0.08]} castShadow>
           <boxGeometry args={[2.5, 0.25, 1.25]} />
