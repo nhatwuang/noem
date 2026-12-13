@@ -11,5 +11,6 @@ npm run dev
 
 ## GitHub Pages
 
-Mỗi lần push lên nhánh `main`, GitHub Actions sẽ build và publish trang tại
+Lần đầu, vào Settings → Pages và chọn Source = GitHub Actions. Sau đó, mỗi lần
+push lên nhánh `main`, GitHub Actions sẽ build và publish trang tại
 https://nhatwuang.github.io/noem/.
