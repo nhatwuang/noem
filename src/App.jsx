@@ -25,6 +25,7 @@ export default function App() {
   const [cardOpen, setCardOpen] = useState(false)
   const [giftCard, setGiftCard] = useState(null)
   const [wishOpen, setWishOpen] = useState(false)
+  const [wishStar, setWishStar] = useState(null)
   const [muted, setMuted] = useState(false)
   const [volume, setVolume] = useState(0.45)
   const [resetKey, setResetKey] = useState(0)
@@ -65,12 +66,8 @@ export default function App() {
   const openGift = (gift) => setGiftCard(gift)
   const submitWish = (wish) => {
     setWishOpen(false)
-    setToast('Điều ước của bạn đã được gửi lên cây thông!')
-    setGiftCard({
-      kicker: 'Điều ước đã gửi',
-      title: 'Ngôi sao giữ lời hứa',
-      message: wish,
-    })
+    setToast('Điều ước của bạn đang bay lên trời!')
+    setWishStar({ text: wish })
   }
 
   const toggleFullscreen = async () => {
@@ -93,6 +90,8 @@ export default function App() {
             onInteract={setToast}
             onGift={openGift}
             onWish={() => setWishOpen(true)}
+            wishStar={wishStar}
+            onWishStarComplete={() => setWishStar(null)}
             isMobile={isMobile}
             isLowPower={isLowPower}
           />

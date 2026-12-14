@@ -10,8 +10,9 @@ import ChristmasVillage from './ChristmasVillage'
 import SantaSleigh, { FallingPhotos } from './SantaSleigh'
 import Decorations from './Decorations'
 import Pedestrians from './Pedestrians'
+import WishStar from './WishStar'
 
-export default function ChristmasWorld({ resetKey, onInteract, onGift, onWish, isMobile = false, isLowPower = false }) {
+export default function ChristmasWorld({ resetKey, onInteract, onGift, onWish, wishStar, onWishStarComplete, isMobile = false, isLowPower = false }) {
   const controls = useRef()
   const sleigh = useRef()
   const qualityScale = isMobile || isLowPower ? 0.75 : 1
@@ -43,6 +44,7 @@ export default function ChristmasWorld({ resetKey, onInteract, onGift, onWish, i
         <Decorations onInteract={onInteract} onGift={onGift} />
         <SantaSleigh groupRef={sleigh} />
         <FallingPhotos sleighRef={sleigh} onGift={onGift} />
+        <WishStar wish={wishStar} onComplete={onWishStarComplete} />
         <Pedestrians />
         <SnowParticles count={Math.round(snowCount * qualityScale)} />
       </Suspense>
