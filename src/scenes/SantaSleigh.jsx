@@ -52,6 +52,15 @@ const greetings = [
   'Chúc {name} năm mới sắp đến luôn tự tin tỏa sáng, gặp nhiều điều tốt lành và thành công như ý.',
 ]
 
+const skyLaunchInterval = 0.28
+const skyFlightDuration = 10.8
+const skyCycleDuration = 12
+const skyStreamStart = 27
+
+const personalizedGreetings = {
+  'Phạm Nguyễn Khánh Nhi': 'Khánh Nhi ơi, Noel này gửi em một món quà tinh thần này! Cảm ơn vì đã là một người bạn đáng quý. Mong Khánh Nhi luôn bình yên, được yêu thương và cười thật nhiều. Dù vui hay mệt, nhớ là anh luôn sẵn lòng lắng nghe nhé. Anh chúc bạn một mùa Noel thật ngọt ngào!',
+}
+
 function createNameTexture(name) {
   const canvas = document.createElement('canvas')
   canvas.width = 640
@@ -203,8 +212,10 @@ function Reins() {
 
 export function FallingPhotos({ sleighRef, onGift }) {
   const cards = useRef([])
+  const skyCards = useRef([])
   const texturesRef = useRef([])
   const photoFlights = useRef([])
+  const skyFlights = useRef([])
   const sceneStart = useRef(null)
   const [photoItems, setPhotoItems] = useState([])
   const photoLayout = useMemo(() => {
@@ -377,6 +388,62 @@ export function FallingPhotos({ sleighRef, onGift }) {
         card.rotation.set(0, 0, 0)
       }
     })
+
+    const skyElapsed = state.clock.elapsedTime - sceneStart.current - skyStreamStart
+    skyCards.current.forEach((card, i) => {
+      if (!card) return
+      const slotElapsed = skyElapsed - i * skyLaunchInterval
+      if (slotElapsed < 0) {
+        card.visible = false
+        return
+      }
+
+      const cycle = Math.floor(slotElapsed / skyCycleDuration)
+      const flightElapsed = slotElapsed - cycle * skyCycleDuration
+      if (flightElapsed >= skyFlightDuration) {
+        card.visible = false
+        return
+      }
+
+      let flight = skyFlights.current[i]
+      if (!flight || flight.cycle !== cycle) {
+        if (sleighRef.current) {
+          sleighRef.current.updateWorldMatrix(true, false)
+        }
+        const start = sleighRef.current
+          ? sleighRef.current.localToWorld(new THREE.Vector3(-0.9 + Math.random() * 0.7, 1.4, Math.random() * 1.1 - 0.55))
+          : new THREE.Vector3(0, 10, 0)
+        const end = new THREE.Vector3(
+          Math.random() * 32 - 16,
+          Math.random() * 12 + 5,
+          Math.random() * 26 - 13,
+        )
+        const control = start.clone().lerp(end, 0.5).add(new THREE.Vector3(
+          Math.random() * 14 - 7,
+          Math.random() * 8 - 2,
+          Math.random() * 14 - 7,
+        ))
+        flight = { cycle, start, control, end }
+        skyFlights.current[i] = flight
+      }
+
+      card.visible = true
+      const progress = flightElapsed / skyFlightDuration
+      const inverse = 1 - progress
+      const startWeight = inverse * inverse
+      const controlWeight = 2 * inverse * progress
+      const endWeight = progress * progress
+      card.position.set(
+        startWeight * flight.start.x + controlWeight * flight.control.x + endWeight * flight.end.x,
+        startWeight * flight.start.y + controlWeight * flight.control.y + endWeight * flight.end.y,
+        startWeight * flight.start.z + controlWeight * flight.control.z + endWeight * flight.end.z,
+      )
+      card.rotation.set(
+        Math.sin(state.clock.elapsedTime * 0.7 + i) * 0.42,
+        Math.sin(state.clock.elapsedTime * 0.53 + i * 0.6) * 0.5,
+        Math.sin(state.clock.elapsedTime * 0.9 + i * 0.4) * 0.3,
+      )
+    })
   })
 
   return (
@@ -385,11 +452,12 @@ export function FallingPhotos({ sleighRef, onGift }) {
         const handleClick = (event) => {
           event.stopPropagation()
           document.body.style.cursor = 'default'
-          const greeting = greetings[Math.floor(Math.random() * greetings.length)]
+          const personalGreeting = personalizedGreetings[item.name]
+          const greeting = personalGreeting || greetings[Math.floor(Math.random() * greetings.length)].replaceAll('{name}', item.name)
           onGift?.({
             kicker: 'Lời chúc Giáng Sinh dành tặng',
             title: item.name,
-            message: greeting.replaceAll('{name}', item.name),
+            message: greeting,
             image: item.image,
             imageAlt: item.hasPhoto ? `Ảnh của ${item.name}` : `Thiệp tên ${item.name}`,
           })
@@ -418,6 +486,23 @@ export function FallingPhotos({ sleighRef, onGift }) {
           </group>
         )
       })}
+      {photoItems.map((item, i) => (
+        <group
+          ref={(node) => { skyCards.current[i] = node }}
+          key={`sky-${item.name}`}
+          scale={photoLayout.scale * 0.82}
+          visible={false}
+        >
+          <mesh raycast={() => {}}>
+            <boxGeometry args={[1.18, 0.88, 0.055]} />
+            <meshStandardMaterial color="#f7edda" roughness={0.38} />
+          </mesh>
+          <mesh position={[0, 0, 0.034]} raycast={() => {}}>
+            <planeGeometry args={[1, 0.7]} />
+            <meshBasicMaterial map={item.texture} toneMapped={false} side={THREE.DoubleSide} />
+          </mesh>
+        </group>
+      ))}
     </group>
   )
 }
