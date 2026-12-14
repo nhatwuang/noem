@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 
 const recipients = [
+  'Phạm Nguyễn Khánh Nhi',
   'Lê Thị Hiền Anh',
   'Nguyễn Tú Anh',
   'Hoàng Thị Diệu Ánh',
@@ -22,7 +23,6 @@ const recipients = [
   'Nguyễn Thị Mi Na',
   'Nguyễn Lê Bảo Ngọc',
   'Lê Phương Nhi',
-  'Phạm Nguyễn Khánh Nhi',
   'Nguyễn Hoài Phương',
   'Hoàng Thị Tâm',
   'Lê Thu Thảo',
@@ -301,26 +301,56 @@ export function FallingPhotos({ sleighRef, onGift }) {
           () => resolve(null),
         )
       })))
+   
       const photosByRecipient = new Map()
+
       loaded.filter(Boolean).forEach(({ name, texture }) => {
-        const index = recipientIndexFromFilename(name)
-        if (index >= 0 && index < recipients.length) photosByRecipient.set(index, texture)
-        else texture.dispose()
+        const originalNumber = recipientIndexFromFilename(name) + 1
+
+        let recipientIndex
+
+        if (originalNumber === 20) {
+          recipientIndex = 0
+        } else if (originalNumber < 20) {
+          recipientIndex = originalNumber
+        } else {
+          recipientIndex = originalNumber - 1
+        }
+
+        if (
+          recipientIndex >= 0 &&
+          recipientIndex < recipients.length
+        ) {
+          photosByRecipient.set(recipientIndex, {
+            texture,
+            image: `${import.meta.env.BASE_URL}photos/${name}`,
+          })
+        } else {
+          texture.dispose()
+        }
       })
+
       const items = recipients.map((name, index) => {
         const photo = photosByRecipient.get(index)
+
         if (photo) {
-          const filename = `${String(index + 1).padStart(2, '0')}.jpg`
           return {
             name,
-            texture: photo,
-            image: `${import.meta.env.BASE_URL}photos/${filename}`,
+            texture: photo.texture,
+            image: photo.image,
             hasPhoto: true,
           }
         }
+
         const nameCard = createNameTexture(name)
-        return { name, ...nameCard, hasPhoto: false }
+
+        return {
+          name,
+          ...nameCard,
+          hasPhoto: false,
+        }
       })
+
       if (cancelled) {
         items.forEach(({ texture }) => texture.dispose())
         return
