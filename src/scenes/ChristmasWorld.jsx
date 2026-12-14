@@ -42,7 +42,7 @@ export default function ChristmasWorld({ resetKey, onInteract, onGift, onWish, i
         <ChristmasTree onInteract={onInteract} onGift={onGift} onWish={onWish} />
         <Decorations onInteract={onInteract} onGift={onGift} />
         <SantaSleigh groupRef={sleigh} />
-        <FallingPhotos sleighRef={sleigh} />
+        <FallingPhotos sleighRef={sleigh} onGift={onGift} />
         <Pedestrians />
         <SnowParticles count={Math.round(snowCount * qualityScale)} />
       </Suspense>

@@ -2,6 +2,95 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 
+const recipients = [
+  'Lê Thị Hiền Anh',
+  'Nguyễn Tú Anh',
+  'Hoàng Thị Diệu Ánh',
+  'Nguyễn Thị Kim Chi',
+  'Ngô Thị Ngọc Duyên',
+  'Nguyễn Thị Anh Đào',
+  'Trần Thanh Hà',
+  'Nguyễn Thị Thúy Hải',
+  'Lê Thúy Hiền',
+  'Cao Thị Thanh Huyền',
+  "Nay H' Iêng",
+  'Hồ Thị Ngọc Khánh',
+  'Đặng Thị Hoa Lê',
+  'Trương Khánh Linh',
+  'Nguyễn Hiền Lương',
+  'Nguyễn Thị Huyền My',
+  'Nguyễn Thị Mi Na',
+  'Nguyễn Lê Bảo Ngọc',
+  'Lê Phương Nhi',
+  'Phạm Nguyễn Khánh Nhi',
+  'Nguyễn Hoài Phương',
+  'Hoàng Thị Tâm',
+  'Lê Thu Thảo',
+  'Nguyễn Thị Phương Thảo',
+  'Đinh Vũ Anh Thủy',
+  'Ngô Thị Minh Thư',
+  'Lương Hồng Tiên',
+  'Nguyễn Thị Cẩm Tiên',
+  'Ngô Hồ Huyền Trang',
+  'Đặng Thị Trâm',
+  'Nguyễn Lê Bảo Trâm',
+  'Nguyễn Thị Ngọc Trâm',
+  'Trần Thị Cẩm Tú',
+  'Lê Thị Uyên',
+  'Trần Thục Uyên',
+  'Nguyễn Lê Thảo Vy',
+]
+
+const greetings = [
+  'Chúc {name} một mùa Giáng Sinh an lành, ấm áp và ngập tràn tiếng cười bên những người thân yêu.',
+  'Mong {name} luôn rạng rỡ, gặp thật nhiều may mắn và mọi điều ước dịu dàng đều thành hiện thực.',
+  'Chúc {name} đón mùa lễ hội thật lung linh, trái tim luôn bình yên và mỗi ngày đều có điều vui.',
+  'Giáng Sinh vui vẻ nhé {name}! Chúc bạn thật nhiều sức khỏe, yêu thương và những khởi đầu tuyệt vời.',
+  'Gửi {name} chút phép màu mùa đông: mong niềm vui ở lại thật lâu và hạnh phúc luôn đầy ắp.',
+  'Chúc {name} có một mùa Noel ngọt ngào, ấm áp như ánh đèn cây thông và đẹp như những giấc mơ.',
+  'Mong mùa Giáng Sinh mang đến cho {name} thật nhiều nụ cười, bình an và những bất ngờ đáng yêu.',
+  'Chúc {name} năm mới sắp đến luôn tự tin tỏa sáng, gặp nhiều điều tốt lành và thành công như ý.',
+]
+
+function createNameTexture(name) {
+  const canvas = document.createElement('canvas')
+  canvas.width = 640
+  canvas.height = 420
+  const context = canvas.getContext('2d')
+  const background = context.createLinearGradient(0, 0, 640, 420)
+  background.addColorStop(0, '#244c3c')
+  background.addColorStop(1, '#8b303c')
+  context.fillStyle = background
+  context.fillRect(0, 0, 640, 420)
+  context.strokeStyle = '#f2d89b'
+  context.lineWidth = 8
+  context.strokeRect(16, 16, 608, 388)
+  context.textAlign = 'center'
+  context.fillStyle = '#f5dc9c'
+  context.font = '36px Georgia, serif'
+  context.fillText('Merry Christmas', 320, 112)
+  context.fillStyle = '#fff8e8'
+  let fontSize = 46
+  context.font = `bold ${fontSize}px Georgia, serif`
+  while (context.measureText(name).width > 570 && fontSize > 28) {
+    fontSize -= 2
+    context.font = `bold ${fontSize}px Georgia, serif`
+  }
+  context.fillText(name, 320, 220)
+  context.fillStyle = '#f2d89b'
+  context.font = '38px Georgia, serif'
+  context.fillText('✦  ❄  ✦', 320, 314)
+  const texture = new THREE.CanvasTexture(canvas)
+  texture.colorSpace = THREE.SRGBColorSpace
+  return { texture, image: canvas.toDataURL('image/png') }
+}
+
+function recipientIndexFromFilename(filename) {
+  const basename = filename.split(/[\\/]/).pop()
+  const number = Number.parseInt(basename.match(/^\d+/)?.[0], 10)
+  return Number.isInteger(number) ? number - 1 : -1
+}
+
 function Reindeer({ position, rotation = 0, phase = 0 }) {
   const legs = useRef([])
 
@@ -112,14 +201,14 @@ function Reins() {
   )
 }
 
-export function FallingPhotos({ sleighRef }) {
+export function FallingPhotos({ sleighRef, onGift }) {
   const cards = useRef([])
   const texturesRef = useRef([])
   const photoFlights = useRef([])
   const sceneStart = useRef(null)
-  const [textures, setTextures] = useState([])
+  const [photoItems, setPhotoItems] = useState([])
   const photoLayout = useMemo(() => {
-    const count = textures.length
+    const count = photoItems.length
     if (count === 0) return { positions: [], scale: 0.9 }
 
     if (count > 8) {
@@ -131,6 +220,7 @@ export function FallingPhotos({ sleighRef }) {
         { y: 4.85, capacity: 6 },
         { y: 3.95, capacity: 6 },
         { y: 3.05, capacity: 5 },
+        { y: 2.15, capacity: 6 },
       ]
       const scale = 0.52
       const positions = []
@@ -144,7 +234,7 @@ export function FallingPhotos({ sleighRef }) {
 
         for (let column = 0; column < rowCount; column += 1) {
           const x = (column - (rowCount - 1) / 2) * spacing
-          const z = Math.sqrt(Math.max(0.12, treeRadius ** 2 - x ** 2)) + 0.28
+          const z = Math.sqrt(Math.max(0.12, treeRadius ** 2 - x ** 2)) + 0.55
           positions.push(new THREE.Vector3(x, y, z))
         }
 
@@ -166,12 +256,12 @@ export function FallingPhotos({ sleighRef }) {
       const x = (column - (columnsInRow - 1) / 2) * columnSpacing
       const y = 7.75 + ((rows - 1) / 2 - row) * 0.95
       const treeRadius = Math.max(0.35, 3.3 - y * 0.27)
-      const z = Math.sqrt(Math.max(0.12, treeRadius ** 2 - x ** 2)) + 0.28
+      const z = Math.sqrt(Math.max(0.12, treeRadius ** 2 - x ** 2)) + 0.55
       return new THREE.Vector3(x, y, z)
     })
 
     return { positions, scale }
-  }, [textures.length])
+  }, [photoItems.length])
 
   useEffect(() => {
     let cancelled = false
@@ -194,20 +284,44 @@ export function FallingPhotos({ sleighRef }) {
             : `${import.meta.env.BASE_URL}photos/${name}`,
           (texture) => {
             texture.colorSpace = THREE.SRGBColorSpace
-            resolve(texture)
+            resolve({ name, texture })
           },
           undefined,
           () => resolve(null),
         )
       })))
-      const validTextures = loaded.filter(Boolean)
-      texturesRef.current = validTextures
-      if (!cancelled) setTextures(validTextures)
+      const photosByRecipient = new Map()
+      loaded.filter(Boolean).forEach(({ name, texture }) => {
+        const index = recipientIndexFromFilename(name)
+        if (index >= 0 && index < recipients.length) photosByRecipient.set(index, texture)
+        else texture.dispose()
+      })
+      const items = recipients.map((name, index) => {
+        const photo = photosByRecipient.get(index)
+        if (photo) {
+          const filename = `${String(index + 1).padStart(2, '0')}.jpg`
+          return {
+            name,
+            texture: photo,
+            image: `${import.meta.env.BASE_URL}photos/${filename}`,
+            hasPhoto: true,
+          }
+        }
+        const nameCard = createNameTexture(name)
+        return { name, ...nameCard, hasPhoto: false }
+      })
+      if (cancelled) {
+        items.forEach(({ texture }) => texture.dispose())
+        return
+      }
+      texturesRef.current = items.map(({ texture }) => texture)
+      setPhotoItems(items)
     }
     loadManifest()
     return () => {
       cancelled = true
       texturesRef.current.forEach((texture) => texture.dispose())
+      texturesRef.current = []
     }
   }, [])
 
@@ -216,7 +330,7 @@ export function FallingPhotos({ sleighRef }) {
 
     cards.current.forEach((card, i) => {
       if (!card) return
-      const launchInterval = textures.length > 8 ? 0.55 : 2.2
+      const launchInterval = photoItems.length > 8 ? 0.55 : 2.2
       const elapsed = state.clock.elapsedTime - sceneStart.current - 0.8 - i * launchInterval
       if (elapsed < 0 || !photoLayout.positions[i]) {
         card.visible = false
@@ -267,18 +381,43 @@ export function FallingPhotos({ sleighRef }) {
 
   return (
     <group>
-      {textures.map((texture, i) => (
-        <group ref={(node) => { cards.current[i] = node }} key={i} scale={photoLayout.scale} visible={false}>
-          <mesh castShadow>
-            <boxGeometry args={[1.18, 0.88, 0.055]} />
-            <meshStandardMaterial color="#f7edda" roughness={0.38} />
-          </mesh>
-          <mesh position={[0, 0, 0.034]}>
-            <planeGeometry args={[1, 0.7]} />
-            <meshBasicMaterial map={texture} toneMapped={false} />
-          </mesh>
-        </group>
-      ))}
+      {photoItems.map((item, i) => {
+        const handleClick = (event) => {
+          event.stopPropagation()
+          document.body.style.cursor = 'default'
+          const greeting = greetings[Math.floor(Math.random() * greetings.length)]
+          onGift?.({
+            kicker: 'Lời chúc Giáng Sinh dành tặng',
+            title: item.name,
+            message: greeting.replaceAll('{name}', item.name),
+            image: item.image,
+            imageAlt: item.hasPhoto ? `Ảnh của ${item.name}` : `Thiệp tên ${item.name}`,
+          })
+        }
+        const handlePointerOver = (event) => {
+          event.stopPropagation()
+          document.body.style.cursor = 'pointer'
+        }
+        const handlePointerOut = () => { document.body.style.cursor = 'default' }
+
+        return (
+          <group ref={(node) => { cards.current[i] = node }} key={item.name} scale={photoLayout.scale} visible={false}>
+            <mesh castShadow onClick={handleClick} onPointerOver={handlePointerOver} onPointerOut={handlePointerOut}>
+              <boxGeometry args={[1.18, 0.88, 0.055]} />
+              <meshStandardMaterial color="#f7edda" roughness={0.38} />
+            </mesh>
+            <mesh
+              position={[0, 0, 0.034]}
+              onClick={handleClick}
+              onPointerOver={handlePointerOver}
+              onPointerOut={handlePointerOut}
+            >
+              <planeGeometry args={[1, 0.7]} />
+              <meshBasicMaterial map={item.texture} toneMapped={false} side={THREE.DoubleSide} />
+            </mesh>
+          </group>
+        )
+      })}
     </group>
   )
 }

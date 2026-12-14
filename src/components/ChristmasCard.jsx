@@ -12,7 +12,7 @@ export default function ChristmasCard({ open, onClose, content }) {
       {open && (
         <motion.div className="card-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
           <motion.article
-            className="christmas-card"
+            className={`christmas-card${card.image ? ' christmas-card-personal' : ''}`}
             role="dialog"
             aria-modal="true"
             aria-labelledby="christmas-card-title"
@@ -25,6 +25,7 @@ export default function ChristmasCard({ open, onClose, content }) {
             <Sparkles className="card-sparkle card-sparkle-a" />
             <Heart className="card-heart card-heart-a" fill="currentColor" />
             <div className="card-border">
+              {card.image && <img className="personal-card-photo" src={card.image} alt={card.imageAlt || `Ảnh của ${card.title}`} />}
               <p className="card-kicker">{card.kicker}</p>
               <h2 id="christmas-card-title">{card.title} <span aria-hidden="true">❤️</span></h2>
               <p className="card-message">
